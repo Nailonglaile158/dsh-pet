@@ -70,6 +70,7 @@ export interface CardEntryInput {
   runMenuAction: MenuActions['run'];
   /** 打开待办面板：面板占气泡槽，显隐归气泡单槽管。 */
   showTodo: () => void;
+  showMusic?: () => void;
   /** 开关待办面板：D 键用，已开则收起。 */
   toggleTodo: () => void;
   /** 打开笔记面板：同样占气泡槽，显隐归气泡单槽管。 */
@@ -92,6 +93,7 @@ export interface CardEntry {
   openChat: (image?: File) => void;
   /** 打开待办面板（右键菜单入口）。 */
   openTodo: () => void;
+  openMusic: () => void;
   /** 打开笔记面板（右键菜单入口）。 */
   openNote: () => void;
   /** 指针进入：先摆位再显示。 */
@@ -120,6 +122,7 @@ export function createCardEntry(rt: CardEntryRuntime) {
       runMenuAction,
       showNote,
       showTodo,
+      showMusic,
       stage,
       tipRef,
       toggleNote,
@@ -202,6 +205,7 @@ export function createCardEntry(rt: CardEntryRuntime) {
 
     /** 打开待办面板：面板占气泡槽，重复点击是幂等的。 */
     const openTodo = (): void => showTodo();
+    const openMusic = (): void => showMusic?.();
 
     /** 打开笔记面板：同样占槽，幂等。 */
     const openNote = (): void => showNote();
@@ -402,6 +406,7 @@ export function createCardEntry(rt: CardEntryRuntime) {
           { label: MENU_LABELS['show-environment'], action: 'show-environment' },
           { label: MENU_LABELS.todo, action: 'todo', hint: TODO_HOTKEY_HINT },
           { label: MENU_LABELS.note, action: 'note', hint: NOTE_HOTKEY_HINT },
+          { label: MENU_LABELS.music, action: 'music' },
           { label: MENU_LABELS.whisper, action: 'whisper' },
           { label: MENU_LABELS.chat, action: 'chat', hint: CHAT_HOTKEY_HINT },
           ...(memes ? [memes] : []),
@@ -460,6 +465,7 @@ export function createCardEntry(rt: CardEntryRuntime) {
       openChat,
       openNote,
       openTodo,
+      openMusic,
       placeTip,
     };
   };

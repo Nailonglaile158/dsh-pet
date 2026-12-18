@@ -12,6 +12,7 @@ import { resolveFontPx } from '../../../shared/fonts.ts';
 import { resolvePetSizePx } from '../../../shared/pet-size.ts';
 import { makeBalanceBubble, makeEnvBubble, makeWhisperBubble } from '../../bubble.ts';
 import { makeTodoBubble } from '../../todo-bubble.ts';
+import { makeMusicBubble } from '../../music-bubble.ts';
 import { makeNoteBubble } from '../../note-bubble.ts';
 import { petBridge } from '../../settings.ts';
 import { playClickSound } from '../click-sound.ts';
@@ -49,6 +50,7 @@ export function createCardRuntime(rt: PetRuntime) {
   const WhisperBubble = makeWhisperBubble({ h, useState, useEffect, useRef });
   /** 待办气泡：面板本体挂在自己身上，关闭按钮回调装配根。 */
   const TodoBubble = makeTodoBubble({ h, useEffect, useRef });
+  const MusicBubble = makeMusicBubble({ h, useEffect, useRef });
   /** 笔记气泡：同上，另外要能接收「翻到哪一篇 / 哪条待办」的目标。 */
   const NoteBubble = makeNoteBubble({ h, useEffect, useRef });
   /** 五种气泡的单槽：显隐、停留计时与优先级都在这里。 */
@@ -59,6 +61,7 @@ export function createCardRuntime(rt: PetRuntime) {
       envBubble: EnvBubble,
       noteBubble: NoteBubble,
       todoBubble: TodoBubble,
+      musicBubble: MusicBubble,
       whisperBubble: WhisperBubble,
     },
   );
@@ -200,6 +203,7 @@ export function createCardRuntime(rt: PetRuntime) {
       runMenuAction: (leaf, playbackId, keepFacing) => menuActionsRef.current?.run(leaf, playbackId, keepFacing),
       showNote: bubbles.showNote,
       showTodo: bubbles.showTodo,
+      showMusic: bubbles.showMusic,
       stage: () => stageRef.current,
       tipRef,
       toggleNote: bubbles.toggleNote,
@@ -216,6 +220,7 @@ export function createCardRuntime(rt: PetRuntime) {
       openChat: () => entryRef.current?.openChat(),
       openNote: () => entryRef.current?.openNote(),
       openTodo: () => entryRef.current?.openTodo(),
+      openMusic: () => entryRef.current?.openMusic(),
       petId: cfg.id,
       playOnce: (anim, playbackId) => {
         actions.setOnce(true);

@@ -70,6 +70,157 @@
       .pet-hit.dragging {
         cursor: grabbing;
       }
+      /* 迷你全息演唱会舞台：放歌时在大肥鱼脚下与头顶浮现，暂停自动淡出 */
+      .pet-concert-stage {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.55s ease;
+        z-index: 0;
+        --stage-c1: rgba(96, 165, 250, 0.55);
+        --stage-c2: rgba(244, 114, 182, 0.45);
+        --stage-beam: rgba(191, 219, 254, 0.22);
+      }
+      .pet-stage.is-singing .pet-concert-stage {
+        opacity: 1;
+      }
+      .pet-stage[data-sing-mood='sad'] .pet-concert-stage {
+        --stage-c1: rgba(59, 130, 246, 0.62);
+        --stage-c2: rgba(99, 102, 241, 0.5);
+        --stage-beam: rgba(147, 197, 253, 0.2);
+      }
+      .pet-stage[data-sing-mood='calm'] .pet-concert-stage {
+        --stage-c1: rgba(244, 114, 182, 0.52);
+        --stage-c2: rgba(251, 191, 36, 0.42);
+        --stage-beam: rgba(253, 230, 138, 0.2);
+      }
+      .pet-stage[data-sing-mood='happy'] .pet-concert-stage {
+        --stage-c1: rgba(56, 189, 248, 0.62);
+        --stage-c2: rgba(244, 114, 182, 0.62);
+        --stage-beam: rgba(249, 168, 212, 0.24);
+      }
+      .pet-stage[data-sing-mood='hype'] .pet-concert-stage {
+        --stage-c1: rgba(244, 63, 94, 0.72);
+        --stage-c2: rgba(56, 189, 248, 0.72);
+        --stage-beam: rgba(251, 113, 133, 0.28);
+      }
+      .pet-stage-beam {
+        position: absolute;
+        left: 50%;
+        top: -8%;
+        width: 58%;
+        height: 92%;
+        transform: translateX(-50%);
+        background: linear-gradient(180deg, var(--stage-beam) 0%, transparent 88%);
+        clip-path: polygon(34% 0%, 66% 0%, 100% 100%, 0% 100%);
+        filter: blur(5px);
+        animation: stageBeamSway 4.2s ease-in-out infinite alternate;
+      }
+      @keyframes stageBeamSway {
+        0% {
+          transform: translateX(-50%) skewX(-2deg);
+          opacity: 0.78;
+        }
+        100% {
+          transform: translateX(-50%) skewX(2deg);
+          opacity: 1;
+        }
+      }
+      .pet-stage-disc {
+        position: absolute;
+        left: 50%;
+        bottom: 6%;
+        width: 54%;
+        height: 15%;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, var(--stage-c1) 0%, var(--stage-c2) 55%, transparent 78%);
+        box-shadow: 0 0 22px var(--stage-c1);
+        animation: stagePulse 2.4s ease-in-out infinite;
+      }
+      .pet-stage-ring {
+        position: absolute;
+        left: 50%;
+        bottom: 5.5%;
+        width: 58%;
+        height: 16%;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        border: 2px solid var(--stage-c1);
+        box-shadow:
+          0 0 14px var(--stage-c2),
+          inset 0 0 12px var(--stage-c1);
+        opacity: 0.85;
+        animation: stageRingBeat 1.6s ease-in-out infinite;
+      }
+      @keyframes stagePulse {
+        0%,
+        100% {
+          transform: translateX(-50%) scale(0.97);
+          opacity: 0.78;
+        }
+        50% {
+          transform: translateX(-50%) scale(1.03);
+          opacity: 1;
+        }
+      }
+      @keyframes stageRingBeat {
+        0%,
+        100% {
+          transform: translateX(-50%) scale(1);
+          opacity: 0.72;
+        }
+        50% {
+          transform: translateX(-50%) scale(1.045);
+          opacity: 0.96;
+        }
+      }
+      .pet-lyric-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: visible;
+        z-index: 4;
+      }
+      .pet-lyric-float {
+        position: absolute;
+        left: 50%;
+        top: 39%;
+        max-width: min(calc(var(--pet-size, 462px) * 0.85), 290px);
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1.5px solid rgba(147, 197, 253, 0.85);
+        color: #1e3a8a;
+        font-family: var(--dsh-pet-font-family, 'ShangshouSoftCandy', 'Yuanti SC', sans-serif);
+        font-size: calc(var(--f, 18px) * 0.68);
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
+        pointer-events: none;
+        animation: dshLyricFloat 6.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes dshLyricFloat {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, 4px) scale(0.84);
+        }
+        4% {
+          opacity: 1;
+          transform: translate(-50%, -10px) scale(1);
+        }
+        82% {
+          opacity: 0.96;
+          transform: translate(calc(-50% + var(--drift-x, 12px)), -52px) scale(0.98);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(calc(-50% + var(--drift-x, 18px)), -78px) scale(0.92);
+        }
+      }
       /* 余额气泡：与浏览器 overlay 同一套视觉（白色圆润泡 + 峰/谷/错误着色）。
          尺寸分两类锚点：盒子（宽度/内边距/圆角/尾巴/阴影/行间距）锚在字号 --f 上——字号调大盒子同步变大，
          文字不会顶出白底；位置（bottom 偏移）仍锚在宠物宽度 var(--pet-size)，气泡始终贴着宠物头顶。

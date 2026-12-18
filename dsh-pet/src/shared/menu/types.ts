@@ -25,6 +25,7 @@ export interface MenuLeaf {
     | 'chat'
     | 'todo'
     | 'note'
+    | 'music'
     | 'home'
     | 'reload'
     | 'set-display'

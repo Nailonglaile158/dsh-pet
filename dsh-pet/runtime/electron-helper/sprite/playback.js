@@ -363,7 +363,15 @@ Object.assign(PetSprite.prototype, {
     ) {
       // 互动动画播完：workStatus 非终态时恢复状态循环，否则回 idle（与浏览器同一语义）
       if (this.resumeWorkStatusAnim()) return;
+      if (this.singing && !this.sleeping && !this.frozen) {
+        this.playSingAnim();
+        return;
+      }
       if (animations.idle.length) this.playOnce(S.pick(animations.idle, this.anim));
+      return;
+    }
+    if (this.singing && !this.sleeping && !this.frozen) {
+      this.playSingAnim();
       return;
     }
     this.playIdle();

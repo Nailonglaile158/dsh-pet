@@ -142,6 +142,16 @@ Object.assign(PetSprite.prototype, {
     // 笔记面板：同一套。两个面板互斥（打开一个就关掉另一个），避免单槽里互相抢。
     this.notePanel = null;
     this.noteOpen = false;
+    this.musicPanel = null;
+    this.musicOpen = false;
+    this.singing = false;
+    this.singMood = 'calm';
+    this.singCustomByMood = {
+      sad: '唱歌-伤感',
+      calm: '唱歌-抒情',
+      happy: '唱歌-欢快',
+      hype: '唱歌-燃曲',
+    };
   },
 
   /** 建 DOM 并把首帧位置落到窗口；布局数值全部来自上面算好的 geometry。 */
@@ -204,14 +214,85 @@ Object.assign(PetSprite.prototype, {
     this.tip.className = S.TOOLTIP_CLASS;
     this.tip.setAttribute('aria-hidden', 'true');
 
+    this.stage = stage;
+    const concert = document.createElement('div');
+    concert.className = 'pet-concert-stage';
+    const beam = document.createElement('div');
+    beam.className = 'pet-stage-beam';
+    const disc = document.createElement('div');
+    disc.className = 'pet-stage-disc';
+    const ring = document.createElement('div');
+    ring.className = 'pet-stage-ring';
+    concert.append(beam, disc, ring);
+    stage.appendChild(concert);
     stage.appendChild(this.videoA);
     stage.appendChild(this.videoB);
+    this.lyricLayer = document.createElement('div');
+    this.lyricLayer.className = 'pet-lyric-layer';
+    stage.appendChild(this.lyricLayer);
     stage.appendChild(this.hit);
     this.el.appendChild(this.bubble);
     this.el.appendChild(this.tip);
     this.el.appendChild(stage);
     rootEl.appendChild(this.el);
     this.position();
+    this.bindMusicHooks();
+  },
+
+  bindMusicHooks() {
+    if (this._musicBound || typeof S.getMusicPlayer !== 'function') return;
+    this._musicBound = true;
+    const player = S.getMusicPlayer();
+    player.onPlayState((playing, mood) => {
+      this.singing = playing;
+      if (mood) this.singMood = mood;
+      if (this.stage) {
+        this.stage.classList.toggle('is-singing', playing);
+        this.stage.dataset.singMood = this.singMood;
+      }
+      if (playing && !this.sleeping && !this.frozen && !this.dragState.active) {
+        this.playSingAnim();
+      } else if (!playing && !this.sleeping && !this.frozen) {
+        this.playIdle();
+      }
+    });
+    player.onMood((mood) => {
+      const prev = this.singMood;
+      this.singMood = mood;
+      if (this.stage) this.stage.dataset.singMood = mood;
+      if (this.singing && prev !== mood && !this.sleeping && !this.frozen && !this.dragState.active) {
+        this.playSingAnim();
+      }
+    });
+    player.onLyric((text, _tr, mood) => {
+      if (mood) {
+        this.singMood = mood;
+        if (this.stage) this.stage.dataset.singMood = mood;
+      }
+      this.spawnFloatingLyric(text);
+    });
+  },
+
+  playSingAnim() {
+    if (!this.singing || this.sleeping || this.frozen) return;
+    const target = this.singCustomByMood[this.singMood] || '唱歌-抒情';
+    this.playOnce(target);
+  },
+
+  spawnFloatingLyric(text) {
+    if (!this.lyricLayer || !text) return;
+    const notes = ['♪', '♫', '♬'];
+    const icon = notes[Math.floor(Math.random() * notes.length)];
+    const node = document.createElement('div');
+    node.className = 'pet-lyric-float';
+    node.textContent = text.startsWith('♪') ? text : icon + ' ' + text;
+    const drift = Math.round((Math.random() - 0.5) * 42);
+    node.style.setProperty('--drift-x', drift + 'px');
+    this.lyricLayer.appendChild(node);
+    while (this.lyricLayer.children.length > 4) {
+      this.lyricLayer.firstElementChild?.remove();
+    }
+    setTimeout(() => node.remove(), 6200);
   },
 
   /** 绑定指针、窗口与碰撞广播；一次性 AbortController 在 dispose 里统一取消。 */
@@ -264,7 +345,7 @@ Object.assign(PetSprite.prototype, {
         // 切走时松手收不到 keyup：不在这里收尾，录音会一直开到 24 秒上限
         this.hearHold.release();
         if (this.dragState.active) this.onPointerUp();
-        if (!this.chatOpen && !this.todoOpen && !this.noteOpen) this.setInteractive(false);
+        if (!this.chatOpen && !this.todoOpen && !this.noteOpen && !this.musicOpen) this.setInteractive(false);
       },
       { signal: ac.signal },
     );
@@ -276,7 +357,7 @@ Object.assign(PetSprite.prototype, {
         this.hoverBody = false;
         this.setTip(false);
       }
-      if (!this.chatOpen && !this.todoOpen && !this.noteOpen && !this.dragState.active) {
+      if (!this.chatOpen && !this.todoOpen && !this.noteOpen && !this.musicOpen && !this.dragState.active) {
         this.setInteractive(false);
       }
     };

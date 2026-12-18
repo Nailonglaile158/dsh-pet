@@ -21,10 +21,12 @@ import type * as ReactNS from 'react';
 import type { jsx } from 'react/jsx-runtime';
 
 /** 当前该挂哪个气泡；`none` 表示哪个条件都不成立。 */
-export type BubbleSlot = 'note' | 'todo' | 'work-terminal' | 'whisper' | 'balance' | 'env' | 'work' | 'none';
+export type BubbleSlot = 'music' | 'note' | 'todo' | 'work-terminal' | 'whisper' | 'balance' | 'env' | 'work' | 'none';
 
 /** 优先级判定的输入：全部是渲染期的既成事实，判定本身不产生副作用。 */
 export interface BubbleSlotInput {
+  /** 点歌台面板是否打开。 */
+  musicOn?: boolean;
   /** 笔记面板是否打开；打开时独占槽位。排在待办之前：从待办点「📝 N」跳进笔记后，
    *  两个面板可能同时处于「开着」的状态，此时应当显示笔记那一层（用户最后进的是它）。 */
   noteOn: boolean;
@@ -66,6 +68,7 @@ export interface BubbleSlotInput {
  */
 export function decideBubbleSlot(input: BubbleSlotInput): BubbleSlot {
   // 面板是用户主动打开的窗口：它占槽时其余气泡一律让位，关掉后按原规则恢复。
+  if (input.musicOn) return 'music';
   // 笔记排在待办之前——两个面板都「开着」时，用户最后进的是笔记那一层。
   if (input.noteOn) return 'note';
   if (input.todoOn) return 'todo';
@@ -143,6 +146,8 @@ export type NoteBubbleComponent = (props: {
   onOpenTodo?: (todoId: string) => void;
 }) => ReactNode;
 
+export type MusicBubbleComponent = (props: { on: boolean; onClose: () => void }) => ReactNode;
+
 /** 环境气泡组件；props 与 `client/bubble.ts` 的 EnvBubble 一致。 */
 export type EnvBubbleComponent = (props: { state: EnvState; on: boolean }) => ReactNode;
 
@@ -156,6 +161,8 @@ export interface BubbleComponents {
   todoBubble: TodoBubbleComponent;
   /** 笔记面板气泡。 */
   noteBubble: NoteBubbleComponent;
+  /** 点歌台面板气泡。 */
+  musicBubble?: MusicBubbleComponent;
   /** 说话气泡。 */
   whisperBubble: WhisperBubbleComponent;
 }
@@ -220,6 +227,9 @@ export interface BubbleSlots {
   toggleNote(): void;
   /** 从笔记跳到它关联的待办：切到待办面板。 */
   openTodoFromNote(): void;
+  showMusic(): void;
+  hideMusic(): void;
+  toggleMusic(): void;
   /** 按优先级渲染当前该挂的气泡；无气泡时为 null。 */
   node(): ReactNode;
 }
@@ -237,6 +247,7 @@ export function createBubbleSlots(rt: BubbleSlotsRuntime, components: BubbleComp
   const EnvBubble = components.envBubble;
   const TodoBubble = components.todoBubble;
   const NoteBubble = components.noteBubble;
+  const MusicBubble = components.musicBubble;
   const WhisperBubble = components.whisperBubble;
 
   return function useBubbleSlots(input: BubbleSlotsInput): BubbleSlots {
@@ -261,6 +272,7 @@ export function createBubbleSlots(rt: BubbleSlotsRuntime, components: BubbleComp
     // 笔记面板：同样独占槽位；noteId 非空表示要直接翻到那一篇。
     // 不在这里清 noteId：用户从笔记返回列表是面板内部的事，槽位只在「跳进去」时给一次地址。
     const [noteOn, setNoteOn] = useState(false);
+    const [musicOn, setMusicOn] = useState(false);
     const [noteId, setNoteId] = useState<string | null>(null);
     // 按待办打开时给的目标待办；与 noteId 二选一，面板自己决定翻到哪一篇。
     const [noteTodoId, setNoteTodoId] = useState<string | null>(null);
@@ -375,9 +387,30 @@ export function createBubbleSlots(rt: BubbleSlotsRuntime, components: BubbleComp
       setWorkText(null);
     };
 
-    const showTodo = (): void => setTodoOn(true);
+    const showTodo = (): void => {
+      setMusicOn(false);
+      setTodoOn(true);
+    };
     const hideTodo = (): void => setTodoOn(false);
-    const toggleTodo = (): void => setTodoOn((on) => !on);
+    const toggleTodo = (): void => {
+      setMusicOn(false);
+      setTodoOn((on) => !on);
+    };
+
+    const showMusic = (): void => {
+      setTodoOn(false);
+      setNoteOn(false);
+      setMusicOn(true);
+    };
+    const hideMusic = (): void => setMusicOn(false);
+    const toggleMusic = (): void => {
+      setMusicOn((on) => {
+        if (on) return false;
+        setTodoOn(false);
+        setNoteOn(false);
+        return true;
+      });
+    };
 
     // 笔记与待办互斥：打开一个就把另一个关掉，避免单槽里两个面板互相抢（优先级已保证显示顺序，
     // 但让另一个继续「开着」会让用户按 Esc 或点关闭后突然跳回一个他没在看的面板）。
@@ -413,6 +446,7 @@ export function createBubbleSlots(rt: BubbleSlotsRuntime, components: BubbleComp
 
     const node = (): ReactNode => {
       const slot = decideBubbleSlot({
+        musicOn,
         noteOn,
         todoOn,
         workTerminal: input.workTerminal,
@@ -428,6 +462,9 @@ export function createBubbleSlots(rt: BubbleSlotsRuntime, components: BubbleComp
         envOn,
         envAvailable: input.env !== null,
       });
+      if (slot === 'music' && MusicBubble) {
+        return h(MusicBubble, { on: musicOn, onClose: hideMusic });
+      }
       if (slot === 'note') {
         return h(NoteBubble, {
           on: noteOn,
@@ -488,6 +525,7 @@ export function createBubbleSlots(rt: BubbleSlotsRuntime, components: BubbleComp
       clearWhisper,
       cycleBalance,
       hideNote,
+      hideMusic,
       hideTodo,
       hideWork,
       lightWork,
@@ -496,10 +534,12 @@ export function createBubbleSlots(rt: BubbleSlotsRuntime, components: BubbleComp
       resetWork,
       showBalance,
       showEnv,
+      showMusic,
       showNote,
       showNotesForTodo,
       showTodo,
       showWhisper,
+      toggleMusic,
       toggleNote,
       toggleTodo,
       updateWorkText: setWorkText,

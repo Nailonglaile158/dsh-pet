@@ -32,5 +32,6 @@ export * from './display-hotkey.ts';
 export * from './sleep-hotkey.ts';
 export * from './todo/index.ts';
 export * from './note/index.ts';
+export * from './music/index.ts';
 export * from './tooltip.ts';
 export * from './voice.ts';

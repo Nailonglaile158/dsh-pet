@@ -55,6 +55,7 @@ Object.assign(PetSprite.prototype, {
       { label: S.MENU_LABELS.todo, action: 'todo', hint: S.TODO_HOTKEY_HINT },
       // 「笔记」紧跟待办：两者是同一件事的两面（什么时候做什么 / 这件事怎么做的）。
       { label: S.MENU_LABELS.note, action: 'note', hint: S.NOTE_HOTKEY_HINT },
+      { label: S.MENU_LABELS.music, action: 'music' },
       { label: S.MENU_LABELS.whisper, action: 'whisper' },
       { label: S.MENU_LABELS.chat, action: 'chat', hint: S.CHAT_HOTKEY_HINT },
     ];
@@ -175,6 +176,10 @@ Object.assign(PetSprite.prototype, {
     }
     if (leaf.action === 'note') {
       this.toggleNote(); // 打开笔记面板（右键菜单入口）
+      return;
+    }
+    if (leaf.action === 'music') {
+      this.toggleMusic(); // 打开点歌台面板
       return;
     }
     if (leaf.action === 'home') {
@@ -477,7 +482,42 @@ Object.assign(PetSprite.prototype, {
     this.noteOpen = false;
     window.__dshPetDebug.noteOpen = false;
     this.renderBubble();
-    if (!this.menuOpen && !this.chatOpen && !this.todoOpen) this.setInteractive(false);
+    if (!this.menuOpen && !this.chatOpen && !this.todoOpen && !this.musicOpen) this.setInteractive(false);
+  },
+
+  toggleMusic() {
+    if (this.musicPanel) {
+      this.closeMusic();
+      return;
+    }
+    if (this.todoPanel) this.closeTodo();
+    if (this.notePanel) this.closeNote();
+    const panel = S.createMusicPanel({
+      baseUrl: BASE + '/music',
+      onClose: () => this.closeMusic(),
+      keepOpenOn: (target) => typeof target?.closest === 'function' && target.closest('.pet-hit') !== null,
+      onPlayTrack: (track) => {
+        if (!this.musicOpen) {
+          this.showWhisperBubble('🎵 正在播放：' + track.name, undefined, 3.5);
+        }
+      },
+    });
+    this.bubble.replaceChildren(panel.el);
+    this.musicPanel = panel;
+    this.musicOpen = true;
+    this.renderBubble();
+    this.syncInputBusy();
+    this.setInteractive(true);
+  },
+
+  closeMusic() {
+    const panel = this.musicPanel;
+    if (!panel) return;
+    panel.dispose();
+    this.musicPanel = null;
+    this.musicOpen = false;
+    this.renderBubble();
+    if (!this.menuOpen && !this.chatOpen && !this.todoOpen && !this.noteOpen) this.setInteractive(false);
   },
 
   // 「回到初始位置」菜单：停掉漫游/移动，清掉会话位置，回到配置角落
